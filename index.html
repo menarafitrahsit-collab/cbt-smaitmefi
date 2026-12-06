@@ -335,6 +335,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <div class="ng" data-l="Persiapan Ujian"><button class="nh" aria-expanded="true">Persiapan Ujian<svg class="ic"><use href="#i-chev"/></svg></button><div class="ni"><button class="nav" data-v="Ujian"><svg class="ic"><use href="#i-file"/></svg>Kelola Ujian</button><button class="nav" data-v="Soal"><svg class="ic"><use href="#i-box"/></svg>Bank Soal</button><button class="nav" data-v="imp"><svg class="ic"><use href="#i-upload"/></svg>Import Data</button><button class="nav" data-v="set"><svg class="ic"><use href="#i-sliders"/></svg>Pengaturan Penilaian</button><button class="nav adm" data-v="ident"><svg class="ic"><use href="#i-sliders"/></svg>Identitas Sekolah</button><button class="nav adm" data-v="jp"><svg class="ic"><use href="#i-calendar"/></svg>Jadwal Pengawas</button><button class="nav adm" data-v="kartu"><svg class="ic"><use href="#i-printer"/></svg>Kartu Ujian</button></div></div>
       <div class="ng" data-l="Pelaksanaan"><button class="nh" aria-expanded="true">Pelaksanaan<svg class="ic"><use href="#i-chev"/></svg></button><div class="ni"><button class="nav" data-v="mon"><svg class="ic"><use href="#i-pulse"/></svg>Monitoring Ujian</button><button class="nav" data-v="pw"><svg class="ic"><use href="#i-shield"/></svg>Pengawas Ujian</button></div></div>
       <div class="ng" data-l="Penilaian"><button class="nh" aria-expanded="true">Penilaian<svg class="ic"><use href="#i-chev"/></svg></button><div class="ni"><button class="nav" data-v="kor"><svg class="ic"><use href="#i-edit"/></svg>Koreksi Uraian</button><button class="nav" data-v="Hasil"><svg class="ic"><use href="#i-chart"/></svg>Hasil Ujian</button></div></div>
+      <div class="ng adm own" data-l="Pengaturan Admin"><button class="nh" aria-expanded="true">Pengaturan Admin<svg class="ic"><use href="#i-chev"/></svg></button><div class="ni"><button class="nav" data-v="adm2"><svg class="ic"><use href="#i-shield"/></svg>Admin Cadangan</button></div></div>
       <div class="ng adm" data-l="Komunikasi"><button class="nh" aria-expanded="true">Komunikasi<svg class="ic"><use href="#i-chev"/></svg></button><div class="ni"><button class="nav" data-v="Pengumuman"><svg class="ic"><use href="#i-mega"/></svg>Pengumuman</button></div></div>
     </div>
     <div class="ab"><div class="usr"><i id="wav">A</i><div><b id="who"></b><small id="whor"></small></div></div><button class="nav out" onclick="logout()"><svg class="ic"><use href="#i-logout"/></svg>Keluar</button></div>
@@ -365,8 +366,26 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       </div>
     </div>
     <div id="v-bs" class="hide"><div class="card">
-      <div class="bar2"><input id="bq" placeholder="Cari mapel / ujian / kelas&#8230;" oninput="renderBS()"><select id="bj" onchange="renderBS()"></select><select id="bg" class="hide" onchange="renderBS()"></select><button class="btn light" onclick="openHMK()">Hapus per Mapel &amp; Kelas</button></div>
+      <div class="bar2"><input id="bq" placeholder="Cari mapel / ujian / kelas&#8230;" oninput="renderBS()"><select id="bj" onchange="renderBS()"></select><select id="bg" class="hide" onchange="renderBS()"></select><button class="btn light own" onclick="openHMK()">Hapus per Mapel &amp; Kelas</button></div>
       <p class="hint" id="bsh"></p><div id="bsm"></div><div id="bsc"></div><div class="mg" id="bsl"></div></div></div>
+    <div id="v-adm2" class="hide">
+      <div class="card" style="max-width:760px">
+        <p class="hint">Akun cadangan untuk menggantikan admin utama saat berhalangan. Boleh mengurus operasi ujian harian, soal, siswa, dan guru. <b>Tidak boleh</b>: hapus data massal, hapus kelas, ujian, guru, atau mapel, ubah identitas sekolah dan pengaturan penilaian, dan mengelola akun ini.</p>
+        <div class="sidg">
+          <label class="sidf"><span>Username</span><input id="a2_u" maxlength="30" autocomplete="off" autocapitalize="none"></label>
+          <label class="sidf"><span>Nama tampilan</span><input id="a2_n" maxlength="60" placeholder="Contoh: Admin Cadangan" autocomplete="off"></label>
+          <label class="sidf"><span>Password</span><input id="a2_p" maxlength="60" autocomplete="off" placeholder="Minimal 6 karakter"></label>
+        </div>
+        <p class="hint" id="a2_ps" style="margin:6px 0"></p>
+        <label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="a2_on" style="width:auto;margin:0"> Akun aktif (bisa login)</label>
+        <button class="btn" onclick="simpanAdm2()">Simpan</button>
+        <div id="a2_msg" style="margin-top:10px"></div>
+      </div>
+      <div class="card" style="max-width:760px;margin-top:14px">
+        <div style="display:flex;align-items:center;gap:8px"><b>Riwayat aksi admin (100 terakhir)</b><button class="btn light" style="margin-left:auto" onclick="loadAdm2()">Muat ulang</button></div>
+        <div id="a2_log" style="overflow-x:auto;margin-top:8px"></div>
+      </div>
+    </div>
     <div id="v-ident" class="hide">
       <div class="card" style="max-width:760px">
         <p class="hint">Dipakai otomatis pada dokumen unduhan yang memerlukan tanda tangan: jadwal ujian siswa, jadwal pengawas, berita acara, dan rekap nilai.</p>
@@ -429,7 +448,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <div class="bar2"><input id="q" placeholder="Cari&#8230;" oninput="renderTbl()"><select id="sfk" class="hide" onchange="SKF=this.value;renderTbl()" aria-label="Filter kelas"></select><button class="btn" id="add" onclick="openForm()">+ Tambah</button><button class="btn light hide" id="hmk" onclick="openHMK()">Hapus per Mapel &amp; Kelas</button><button class="btn light hide" id="kgb" onclick="kartuGuru()" style="margin-left:auto">&#129706; Kartu Akun Guru (Semua)</button><button class="btn hide" id="rst" onclick="resetTerpilih()" style="background:var(--bad,#c0392b);color:#fff">Reset Terpilih (0)</button><button class="btn light hide" id="rkp" onclick="unduhRekap()" style="margin-left:auto">Unduh Rekap Nilai (Excel)</button></div>
       <p class="hint hide" id="tinfo" style="margin:0 0 8px"></p>
       <div class="tbl" id="tb"></div></div>
-    <div id="v-mon" class="card hide"><div class="bar2"><span id="mc" style="align-self:center;color:var(--mute)"></span><button class="btn light" onclick="hapusSemuaMon()" style="margin-left:auto">Hapus semua riwayat</button><button class="btn light" onclick="loadMon()">Segarkan</button></div>
+    <div id="v-mon" class="card hide"><div class="bar2"><span id="mc" style="align-self:center;color:var(--mute)"></span><button class="btn light own" onclick="hapusSemuaMon()" style="margin-left:auto">Hapus semua riwayat</button><button class="btn light" onclick="loadMon()">Segarkan</button></div>
       <div class="bar2"><input id="mq" placeholder="Cari nama / NIS / kelas / ujian&#8230;" oninput="MONN=100;renderMon()"><select id="ms" onchange="MONN=100;renderMon()"><option value="">Semua status</option><option value="tindak">Perlu tindakan</option><option value="Mengerjakan">Mengerjakan</option><option value="Selesai">Selesai</option></select></div><div class="tbl" id="mt"></div></div>
     <div id="v-kartu" class="card hide">
       <div class="bar2 noprint"><select id="kk" onchange="renderKartu();muatFoto()"></select><input id="kq" placeholder="Cari nama / NIS&#8230;" oninput="renderKartu()">
@@ -669,7 +688,7 @@ async function doLogin(){
   const tm=setTimeout(()=>{le.className='err bad';le.textContent='Server belum merespons. Pastikan deployment memakai versi terbaru, lalu muat ulang halaman.'},20000);
   try{
     const r=await run('login',$('u').value,$('p').value);
-    TK=r.token;ROLE=r.role;$('p').value='';
+    TK=r.token;ROLE=r.role;LIM=!!r.lim;$('p').value='';
     if(r.role==='admin'||r.role==='guru'){setRole(r)}
     else{$('siswa').classList.remove('hide');$('sn').textContent=r.nama+' ('+r.kelas+')';WMTXT=r.nama+' \u00b7 '+String($('u').value||'').trim();loadList()}
     $('login').classList.add('hide');
@@ -693,9 +712,10 @@ function capsCek(e){$('caps').hidden=!(e.getModifierState&&e.getModifierState('C
 
 function setRole(r){
   const g=r.role==='guru';ROLE=r.role;
-  $('admin').classList.remove('hide');const w=g&&r.wali&&r.wali.length;$('who').textContent=r.nama;$('whor').textContent=g?'Guru'+(w?' \u00b7 Wali Kelas '+r.wali.join(', '):''):'Administrator';$('wav').textContent=String(r.nama||'A').trim().charAt(0).toUpperCase();
+  $('admin').classList.remove('hide');const w=g&&r.wali&&r.wali.length;$('who').textContent=r.nama;$('whor').textContent=g?'Guru'+(w?' \u00b7 Wali Kelas '+r.wali.join(', '):''):(LIM?'Admin Cadangan':'Administrator');$('wav').textContent=String(r.nama||'A').trim().charAt(0).toUpperCase();
   TITLES.dash=g?'Dashboard Guru':'Dashboard Admin';$('rkp').textContent='Unduh Rekap Nilai (Excel)';$('ttl').textContent=TITLES.dash;
   document.querySelectorAll('.adm').forEach(e=>e.classList.toggle('hide',g));
+  document.querySelectorAll('.own').forEach(e=>e.classList.toggle('hide',g||LIM));
   if(g)$('it').innerHTML='<option>Soal</option>';
   if(innerWidth<=900)document.querySelectorAll('.ng').forEach(x=>bukaGrup(x,false));
   clearInterval(MONT);loadDash();MONT=setInterval(tick(loadDash),30000);
@@ -707,7 +727,7 @@ function logout(){
   [MONT,HB,TIMER].forEach(x=>{try{clearInterval(x)}catch(e){}});
   try{clearInterval(WAIT)}catch(e){}try{clearTimeout(DT)}catch(e){}
   try{INEXAM=false;window.onpopstate=null}catch(e){}
-  TK='';ROLE='';UJ='';JAW={};DATA={headers:[],rows:[]};CUR='';FILT='';HF=null;PWID='';EDIT=-1;
+  TK='';ROLE='';LIM=false;UJ='';JAW={};DATA={headers:[],rows:[]};CUR='';FILT='';HF=null;PWID='';EDIT=-1;
   BSR=[];BSF={m:'',j:''};HSUM=[];MONR=[];
   document.querySelectorAll('.dlgb,.ujq').forEach(e=>e.remove());
   ['tb','mt','bsm','bsl','bsc','pw_t','kl'].forEach(i=>{const e=$(i);if(e)e.innerHTML=''});
@@ -722,10 +742,10 @@ function logout(){
 
 /* ADMIN */
 document.querySelectorAll('.nav[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
-const TITLES={dash:'Dashboard Admin',mon:'Monitoring Ujian',Kelas:'Data Kelas',Mapel:'Data Mapel',Guru:'Data Guru',Ujian:'Kelola Ujian',Soal:'Bank Soal',Siswa:'Data Siswa',kartu:'Kartu Ujian',Pengumuman:'Pengumuman',Hasil:'Hasil Ujian',imp:'Import Data',kor:'Koreksi Uraian',set:'Pengaturan Penilaian',pw:'Pengawas Ujian',ident:'Identitas Sekolah',jp:'Jadwal Pengawas'};
+const TITLES={dash:'Dashboard Admin',mon:'Monitoring Ujian',Kelas:'Data Kelas',Mapel:'Data Mapel',Guru:'Data Guru',Ujian:'Kelola Ujian',Soal:'Bank Soal',Siswa:'Data Siswa',kartu:'Kartu Ujian',Pengumuman:'Pengumuman',Hasil:'Hasil Ujian',imp:'Import Data',kor:'Koreksi Uraian',set:'Pengaturan Penilaian',pw:'Pengawas Ujian',ident:'Identitas Sekolah',adm2:'Admin Cadangan',jp:'Jadwal Pengawas'};
 let JU={def:[],custom:[]};const SEL={Status:['Aktif','Nonaktif'],Jenis:['PG','PGK','URAIAN']},HINT={Gambar:' (link gambar atau Google Drive, opsional; boleh lebih dari satu, pisahkan dengan spasi. Untuk Drive: atur berbagi ke "Siapa saja yang memiliki link")',Kunci:' (PG: satu huruf \u00b7 PGK: contoh A,C \u00b7 URAIAN: pedoman jawaban)',Bobot:' (kosong = PG 1, PGK 2, URAIAN 4)',TP:' (contoh TP1)',Tanggal:' (hari ujian; kosongkan = tanpa batas tanggal)','Jam Mulai':' (siswa baru bisa membuka soal setelah jam ini; kosong = sejak 00:00)','Jam Selesai':' (setelah jam ini soal tidak bisa dibuka lagi; siswa yang sudah mulai tetap mendapat durasi penuh; kosong = sampai 23:59)'}, AREA=['Pertanyaan','Isi'], AUTO=['Ujian','Soal','Pengumuman'];
 let CUR='',DATA=null,MONT=null,EDIT=-1,FILT='',BDEF={PG:1,PGK:2,URAIAN:4};
-const VIEWS=['dash','tbl','imp','mon','kartu','kor','bs','set','pw','jp','ident'];
+const VIEWS=['dash','tbl','imp','mon','kartu','kor','bs','set','pw','jp','ident','adm2'];
 let TPS=[],SKF='',MPC=null;
 const runQ=(fn,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a));
 function menu(o){const a=document.querySelector('aside'),on=o===undefined?!a.classList.contains('open'):o;a.classList.toggle('open',on);$('bd').classList.toggle('on',on)}
@@ -754,6 +774,7 @@ async function go(v,add){
   else if(v==='pw'){$('v-pw').classList.remove('hide');loadPW()}
   else if(v==='jp'){$('v-jp').classList.remove('hide');loadJP()}
   else if(v==='ident'){$('v-ident').classList.remove('hide');loadIdent()}
+  else if(v==='adm2'){$('v-adm2').classList.remove('hide');loadAdm2()}
   else if(v==='kartu'){$('v-kartu').classList.remove('hide');loadKartu()}
   else{CUR=v;$('q').value='';$('q').classList.remove('hide');$('hs').classList.add('hide');HF=null;$('sb').classList.add('hide');$('sf').classList.add('hide');$('v-tbl').classList.remove('hide');$('add').classList.toggle('hide',v==='Hasil');$('hmk').classList.toggle('hide',v!=='Ujian');$('rkp').classList.toggle('hide',v!=='Hasil');$('rst').classList.add('hide');HSEL=new Set();$('kgb').classList.toggle('hide',v!=='Guru');
     $('tb').innerHTML='Memuat\u2026';try{DATA=await run(v==='Kelas'?'getKelas':v==='Hasil'?'getRingkasanHasil':'getTable',TK,...(v==='Kelas'||v==='Hasil'?[]:[v]))}catch(e){return gagalMuat('tb',e,"go('"+v+"')")}
@@ -916,6 +937,7 @@ async function resetTerpilih(){
   HSEL=new Set();toast(r||'Berhasil');segar();
 }
 async function delRow(i){
+  if(LIM&&['Kelas','Ujian','Guru','Mapel'].includes(CUR))return toast('Hanya admin utama yang dapat menghapus data ini.');
   if(CUR==='Kelas')return hapusKelasUI(i);
   if(!await konfUI(CUR==='Hasil'?'Reset hasil ini? Siswa dapat mengerjakan ujian lagi.':CUR==='Ujian'?'Hapus ujian ini beserta semua soal, TP, jawaban, dan hasil siswa?':'Hapus data ini?'))return;
   await run('deleteRow',TK,CUR,obj(i));toast('Berhasil');segar();
@@ -1411,6 +1433,19 @@ async function pwBuka(id){
   $('ba_kej').value='';baIsi(false);
   MONT=setInterval(tick(pwMuat),15000);
 }
+let LIM=false;
+async function loadAdm2(){
+  let d;try{d=await run('getAdminCadangan',TK)}catch(e){return gagalMuat('a2_msg',e,'loadAdm2()')}
+  $('a2_msg').innerHTML='';$('a2_u').value=d.user||'';$('a2_n').value=d.nama||'';$('a2_p').value='';$('a2_on').checked=!!d.aktif;
+  $('a2_ps').textContent=d.user?(d.adaPass?'Password sudah diatur. Kosongkan kolom password jika tidak ingin mengubahnya.':'Password belum diatur.'):'Belum ada akun admin cadangan. Isi data di atas lalu simpan.';
+  $('a2_log').innerHTML=d.log.length?'<table><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Keterangan</th></tr>'+d.log.map(x=>'<tr>'+x.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table>':'<p class="hint">Belum ada aksi tercatat.</p>';
+}
+async function simpanAdm2(){
+  try{toast(await run('simpanAdminCadangan',TK,{user:$('a2_u').value,nama:$('a2_n').value,pass:$('a2_p').value,aktif:$('a2_on').checked}))}catch(e){return}
+  loadAdm2();
+}
+function idKunci(){if(!LIM)return;document.querySelectorAll('#v-ident input,#v-ident button').forEach(e=>e.disabled=true);const m=$('id_msg');if(m&&!m.textContent)m.innerHTML='<p class="hint" style="margin:0">Admin cadangan hanya dapat melihat identitas sekolah. Perubahan dilakukan oleh admin utama.</p>'}
+{const _r=idRender;idRender=function(){_r();idKunci()}}
 async function rincianPel(b){
   let r;try{r=await run('getLogPelanggaran',TK,b.dataset.n,b.dataset.i)}catch(e){return}
   const NM={'pindah tab':'Pindah tab / minimize / ganti aplikasi','fokus hilang':'Jendela ujian kehilangan fokus (jendela lain terbuka)','salin':'Mencoba menyalin soal','cetak':'Mencoba mencetak','klik kanan':'Klik kanan / tekan lama','tangkap layar':'Tangkap layar','pintasan':'Pintasan keyboard terlarang'};
