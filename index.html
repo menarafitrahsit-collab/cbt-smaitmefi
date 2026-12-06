@@ -234,6 +234,7 @@ textarea{width:100%;height:110px;border:1px solid var(--line);border-radius:10px
 .ann{border-left:4px solid var(--amber);background:#fff8e6;padding:10px 14px;border-radius:10px;margin-bottom:10px}
 #siswa.ujian #exam{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #siswa.ujian #exam textarea,#siswa.ujian #exam input[type=text]{-webkit-user-select:text;user-select:text}
+input.pwm{-webkit-text-security:disc}input.pwm.lihat{-webkit-text-security:none}
 #wm{position:fixed;top:0;left:0;right:0;bottom:0;z-index:30;pointer-events:none;background-repeat:repeat}
 @media print{#siswa.ujian,#wm{display:none!important}}
 @media print{aside,.top,.noprint{display:none!important}#admin{display:block}main{padding:0}body{background:#fff}.card{box-shadow:none;padding:0}}
@@ -310,7 +311,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <div class="logo"><i>&#127891;</i><span>CBT ONLINE<small>SMA IT Menara Fitrah</small></span></div>
     <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">Masuk</h1>
     <label class="lf" for="u">NIS / Username</label>
-    <div class="fi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><input id="u" placeholder="Masukkan NIS atau username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
+    <div class="fi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><input id="u" placeholder="Masukkan NIS atau username" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
     <label class="lf" for="p">Password</label>
     <div class="fi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><input id="p" type="password" placeholder="Masukkan password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()" onkeyup="capsCek(event)" onblur="$('caps').hidden=true"><button type="button" class="eye" id="eye" aria-label="Tampilkan password" onclick="togglePw()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="sl" d="M4 4l16 16"/></svg></button></div>
     <div class="caps" id="caps" hidden>&#9888; Caps Lock sedang aktif</div>
@@ -667,7 +668,7 @@ async function doLogin(){
   const tm=setTimeout(()=>{le.className='err bad';le.textContent='Server belum merespons. Pastikan deployment memakai versi terbaru, lalu muat ulang halaman.'},20000);
   try{
     const r=await run('login',$('u').value,$('p').value);
-    TK=r.token;ROLE=r.role;
+    TK=r.token;ROLE=r.role;$('p').value='';
     if(r.role==='admin'||r.role==='guru'){setRole(r)}
     else{$('siswa').classList.remove('hide');$('sn').textContent=r.nama+' ('+r.kelas+')';WMTXT=r.nama+' \u00b7 '+String($('u').value||'').trim();loadList()}
     $('login').classList.add('hide');
@@ -677,7 +678,10 @@ async function doLogin(){
   }
   clearTimeout(tm);bl.disabled=false;bl.textContent='Masuk';
 }
-function togglePw(){const p=$('p'),b=$('eye'),s=p.type==='password';p.type=s?'text':'password';b.classList.toggle('on',s);b.setAttribute('aria-label',s?'Sembunyikan password':'Tampilkan password');p.focus()}
+function togglePw(){const p=$('p'),b=$('eye'),m=p.classList.contains('pwm'),s=m?!p.classList.contains('lihat'):p.type==='password';if(m)p.classList.toggle('lihat',s);else p.type=s?'text':'password';b.classList.toggle('on',s);b.setAttribute('aria-label',s?'Sembunyikan password':'Tampilkan password');p.focus()}
+/* Kolom password dibuat teks yang disamarkan agar Chrome tidak memunculkan "Simpan password?" (jendela itu merebut fokus dan menghentikan ujian).
+   Jika browser tidak mendukung penyamaran lewat CSS, kolom tetap memakai type=password supaya sandi tidak terbaca. */
+(function(){const p=$('p');if(p&&window.CSS&&CSS.supports&&CSS.supports('-webkit-text-security','disc')){p.type='text';p.classList.add('pwm');p.setAttribute('autocomplete','off');p.setAttribute('name','kode-akses')}})();
 function capsCek(e){$('caps').hidden=!(e.getModifierState&&e.getModifierState('CapsLock'))}
 (function(){   // cek koneksi ke server saat halaman dibuka
   const st=$('st'),dt=$('dot'),set=(t,c)=>{st.textContent=t;dt.className='dot '+(c||'')};
@@ -1771,7 +1775,7 @@ function renderList(){
 }
 function simpanDr(){clearTimeout(DT);DT=setTimeout(()=>{if(INEXAM)google.script.run.withSuccessHandler(r=>{if(r&&r.terkunci&&INEXAM)tampilTunggu($('en').textContent,UJ)}).simpanDraft(TK,UJ,JAW)},2000)}
 /* Pengaman salin / cetak / tangkap layar. Hanya mempersulit: foto layar dengan perangkat lain tidak dapat dicegah atau dideteksi. */
-let WMTXT='',PLT={};
+let WMTXT='',PLT={},GRACE=0;
 function catatPel(j,pesan){
   const n=Date.now();if(PLT[j]&&n-PLT[j]<3000)return;PLT[j]=n;
   toast(pesan);try{google.script.run.withFailureHandler(()=>{}).catatPelanggaran(TK,UJ,j)}catch(e){}
@@ -1813,11 +1817,12 @@ function pengamanSalin(on){
 function kunciUjian(on){
   pengamanSalin(on);
   if(on){
+    GRACE=Date.now()+20000;   // 20 detik pertama: jendela sistem (mis. tawaran simpan password) tidak dihitung sebagai keluar halaman
     window.onbeforeunload=e=>{if(!INEXAM)return;e.preventDefault();e.returnValue='';return ''};
     try{history.pushState({u:1},'',location.href)}catch(e){}
     window.onpopstate=()=>{if(!INEXAM)return;try{history.pushState({u:1},'',location.href)}catch(e){}toast('Tidak dapat kembali saat ujian berlangsung.')};
     document.onvisibilitychange=()=>{if(INEXAM&&document.hidden)keluarHalaman()};   // pindah tab / minimize / ganti aplikasi
-    window.onblur=()=>{if(!INEXAM||IGN)return;clearTimeout(BT);BT=setTimeout(()=>{if(INEXAM&&!IGN&&!document.hasFocus())keluarHalaman()},1500)};   // membuka jendela lain
+    window.onblur=()=>{if(!INEXAM||IGN)return;clearTimeout(BT);const chk=()=>{if(!INEXAM||IGN||document.hasFocus())return;if(Date.now()<GRACE){BT=setTimeout(chk,GRACE-Date.now()+200);return}keluarHalaman()};BT=setTimeout(chk,1500)};   // membuka jendela lain
     window.onfocus=()=>clearTimeout(BT);
   }else{window.onbeforeunload=null;window.onpopstate=null;document.onvisibilitychange=null;window.onblur=null;window.onfocus=null;clearTimeout(BT)}
 }
