@@ -1406,15 +1406,22 @@ async function pwBuka(id){
   $('ba_kej').value='';baIsi(false);
   MONT=setInterval(tick(pwMuat),15000);
 }
+let PWSSN={};
+function pwSS(d){   // peringatan tangkap layar untuk pengawas
+  const ss=d.siswa.filter(x=>x.ss);
+  ss.forEach(x=>{if(PWSSN.init&&(PWSSN[x.nis]||0)<x.ss)toast('Peringatan: '+x.nama+' terdeteksi tangkap layar.');PWSSN[x.nis]=x.ss});
+  PWSSN.init=1;
+  return ss.length?'<br><b style="color:var(--red)">&#9888; Terdeteksi tangkap layar:</b> '+ss.map(x=>esc(x.nama)+' ('+x.ss+'x)').join(', '):'';
+}
 async function pwMuat(){
   if(!PWID)return;
   let d;try{d=await run('getPantau',TK,PWID)}catch(e){return}
   PWD=d;
   $('pw_jd').textContent=d.ujian+' \u00b7 '+d.mapel+' \u00b7 Ruang '+(d.ruang||'-');
   const c=d.ringkas,n=k=>c[k]||0;
-  $('pw_sum').innerHTML=`${esc(jdwU(d))} \u00b7 Kelas ${esc(d.kelas.join(', '))}<br><b>${d.siswa.length}</b> peserta \u00b7 Belum masuk <b>${n('Belum masuk')}</b> \u00b7 Mengerjakan <b>${n('Mengerjakan')+n('Diizinkan')}</b> \u00b7 Terkunci <b>${n('Terkunci')}</b> \u00b7 Terputus <b>${n('Terputus')}</b> \u00b7 Selesai <b>${n('Selesai')}</b> <small>(diperbarui ${esc(d.sekarang)})</small>`;
-  $('pw_t').innerHTML='<table><tr><th>No</th><th>NIS</th><th>Nama</th><th>Kelas</th><th>Status</th><th>Terjawab</th><th>Sisa waktu</th><th>Keluar</th><th>Aktif terakhir</th><th>Aksi</th></tr>'+
-    d.siswa.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.nis)}</td><td>${esc(x.nama)}</td><td>${esc(x.kelas)}</td><td><span class="tag ${x.status.replace(/\s/g,'')}">${x.status}</span></td><td>${x.status==='Belum masuk'?'':x.terjawab}</td><td>${esc(x.sisa)}</td><td>${x.jml?x.jml+'x':''}</td><td>${esc(x.aktif)}</td><td>`+
+  $('pw_sum').innerHTML=`${esc(jdwU(d))} \u00b7 Kelas ${esc(d.kelas.join(', '))}<br><b>${d.siswa.length}</b> peserta \u00b7 Belum masuk <b>${n('Belum masuk')}</b> \u00b7 Mengerjakan <b>${n('Mengerjakan')+n('Diizinkan')}</b> \u00b7 Terkunci <b>${n('Terkunci')}</b> \u00b7 Terputus <b>${n('Terputus')}</b> \u00b7 Selesai <b>${n('Selesai')}</b> <small>(diperbarui ${esc(d.sekarang)})</small>${pwSS(d)}`;
+  $('pw_t').innerHTML='<table><tr><th>No</th><th>NIS</th><th>Nama</th><th>Kelas</th><th>Status</th><th>Terjawab</th><th>Sisa waktu</th><th>Keluar</th><th>Catatan</th><th>Aktif terakhir</th><th>Aksi</th></tr>'+
+    d.siswa.map((x,i)=>`<tr${x.ss?' style="background:#fff1f0"':''}><td>${i+1}</td><td>${esc(x.nis)}</td><td>${esc(x.nama)}</td><td>${esc(x.kelas)}</td><td><span class="tag ${x.status.replace(/\s/g,'')}">${x.status}</span></td><td>${x.status==='Belum masuk'?'':x.terjawab}</td><td>${esc(x.sisa)}</td><td>${x.jml?x.jml+'x':''}</td><td>${esc(x.pel||'')}</td><td>${esc(x.aktif)}</td><td>`+
       ((x.status==='Terkunci'||x.status==='Terputus')?`<button class="btn" data-n="${esc(x.nis)}" data-i="${esc(d.idUjian)}" data-nm="${esc(x.nama)}" onclick="izinkan(this)">Izinkan lanjut</button> <button class="btn light" data-n="${esc(x.nis)}" data-i="${esc(d.idUjian)}" data-nm="${esc(x.nama)}" data-t="${x.terjawab}" onclick="akhiriUjian(this)">Akhiri ujian</button>`:'')+'</td></tr>').join('')+'</table>'+(d.siswa.length?'':'<p style="color:var(--mute)">Tidak ada siswa pada kelas penugasan ini.</p>');
   rtMark($('pw_t'));
 }
@@ -1770,6 +1777,12 @@ function catatPel(j,pesan){
   toast(pesan);try{google.script.run.withFailureHandler(()=>{}).catatPelanggaran(TK,UJ,j)}catch(e){}
 }
 const dlmIsian=e=>!!(e.target&&e.target.closest&&e.target.closest('textarea,input[type=text],[contenteditable="true"]'));
+function tangkapLayar(){
+  try{navigator.clipboard.writeText('')}catch(x){}
+  try{google.script.run.withFailureHandler(()=>{}).catatPelanggaran(TK,UJ,'tangkap layar')}catch(x){}
+  toast('Tangkap layar terdeteksi. Ujian dihentikan dan dilaporkan ke pengawas.');
+  keluarHalaman();
+}
 const PGD={
   copy:e=>{if(!INEXAM||dlmIsian(e))return;e.preventDefault();catatPel('salin','Menyalin soal tidak diizinkan. Percobaan ini dicatat.')},
   cut:e=>{if(!INEXAM||dlmIsian(e))return;e.preventDefault();catatPel('salin','Menyalin soal tidak diizinkan. Percobaan ini dicatat.')},
@@ -1777,13 +1790,14 @@ const PGD={
   dragstart:e=>{if(INEXAM)e.preventDefault()},
   selectstart:e=>{if(INEXAM&&!dlmIsian(e))e.preventDefault()},
   keydown:e=>{
+    if(INEXAM&&e.metaKey&&e.shiftKey&&['KeyS','Digit3','Digit4','Digit5'].includes(e.code)){e.preventDefault();tangkapLayar();return}   // Cmd+Shift+3/4/5 (Mac), Win+Shift+S
     if(!INEXAM||dlmIsian(e)||!(e.ctrlKey||e.metaKey))return;
     const k=String(e.key||'').toLowerCase();
     if(k==='c'||k==='x'||k==='a'){e.preventDefault();catatPel('salin','Pintasan salin dinonaktifkan selama ujian.')}
     else if(k==='p'){e.preventDefault();catatPel('cetak','Mencetak soal tidak diizinkan.')}
     else if(k==='s'||k==='u'){e.preventDefault();catatPel('pintasan','Pintasan tersebut dinonaktifkan selama ujian.')}
   },
-  keyup:e=>{if(INEXAM&&e.key==='PrintScreen'){try{navigator.clipboard.writeText('')}catch(x){}catatPel('tangkap layar','Tombol tangkap layar terdeteksi dan dicatat.')}},
+  keyup:e=>{if(INEXAM&&e.key==='PrintScreen')tangkapLayar()},
   beforeprint:()=>{if(INEXAM)catatPel('cetak','Mencetak soal tidak diizinkan.')}
 };
 function pengamanSalin(on){
