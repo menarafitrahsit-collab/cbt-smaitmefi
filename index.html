@@ -382,7 +382,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
         <div id="a2_msg" style="margin-top:10px"></div>
       </div>
       <div class="card" style="max-width:760px;margin-top:14px">
-        <div style="display:flex;align-items:center;gap:8px"><b>Riwayat aksi admin (100 terakhir)</b><button class="btn light" style="margin-left:auto" onclick="loadAdm2()">Muat ulang</button></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>Riwayat aksi admin (100 terakhir)</b><span style="margin-left:auto;display:flex;gap:8px"><button class="btn hide" id="a2_del" style="background:var(--red)" onclick="a2Hapus()">Hapus terpilih (0)</button><button class="btn light" onclick="loadAdm2()">Muat ulang</button></span></div>
+        <p class="hint" style="margin:6px 0 0">Catatan otomatis tindakan penting yang dilakukan admin utama dan admin cadangan (siapa, kapan, apa), misalnya reset hasil, akhiri ujian, impor, dan hapus data. Yang tampil hanya 100 terbaru. Centang lalu klik Hapus terpilih, atau klik Hapus di tiap baris. Menghapus riwayat juga tercatat sebagai satu baris baru.</p>
         <div id="a2_log" style="overflow-x:auto;margin-top:8px"></div>
       </div>
     </div>
@@ -1438,7 +1439,23 @@ async function loadAdm2(){
   let d;try{d=await run('getAdminCadangan',TK)}catch(e){return gagalMuat('a2_msg',e,'loadAdm2()')}
   $('a2_msg').innerHTML='';$('a2_u').value=d.user||'';$('a2_n').value=d.nama||'';$('a2_p').value='';$('a2_on').checked=!!d.aktif;
   $('a2_ps').textContent=d.user?(d.adaPass?'Password sudah diatur. Kosongkan kolom password jika tidak ingin mengubahnya.':'Password belum diatur.'):'Belum ada akun admin cadangan. Isi data di atas lalu simpan.';
-  $('a2_log').innerHTML=d.log.length?'<table><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Keterangan</th></tr>'+d.log.map(x=>'<tr>'+x.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table>':'<p class="hint">Belum ada aksi tercatat.</p>';
+  A2L=d.log;A2S=new Set();
+  $('a2_log').innerHTML=A2L.length?'<table><tr><th class="ckc"><input type="checkbox" id="a2_all" title="Pilih semua" onchange="a2Semua(this.checked)"></th><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Keterangan</th><th></th></tr>'+A2L.map((x,i)=>'<tr><td class="ckc"><input type="checkbox" class="a2c" onchange="a2Pilih('+i+',this.checked)"></td>'+x.r.map(c=>'<td>'+esc(c)+'</td>').join('')+'<td><button class="btn light" onclick="a2Hapus('+i+')">Hapus</button></td></tr>').join('')+'</table>':'<p class="hint">Belum ada aksi tercatat.</p>';
+  a2Upd();
+}
+let A2L=[],A2S=new Set();
+function a2Upd(){
+  const b=$('a2_del');b.classList.toggle('hide',!A2S.size);b.textContent='Hapus terpilih ('+A2S.size+')';
+  const a=$('a2_all');if(a){a.checked=!!A2L.length&&A2S.size===A2L.length;a.indeterminate=A2S.size>0&&A2S.size<A2L.length}
+}
+function a2Pilih(i,on){on?A2S.add(i):A2S.delete(i);a2Upd()}
+function a2Semua(on){A2S=new Set(on?A2L.map((x,i)=>i):[]);document.querySelectorAll('#a2_log .a2c').forEach(c=>c.checked=on);a2Upd()}
+async function a2Hapus(i){
+  const l=(i===undefined?[...A2S]:[i]).map(k=>A2L[k]).filter(Boolean);
+  if(!l.length)return;
+  if(!await konfUI('Hapus '+l.length+' riwayat aksi? Tindakan ini tidak dapat dibatalkan.'))return;
+  let r;try{r=await run('hapusRiwayatAksi',TK,l)}catch(e){return}
+  toast(r);loadAdm2();
 }
 async function simpanAdm2(){
   try{toast(await run('simpanAdminCadangan',TK,{user:$('a2_u').value,nama:$('a2_n').value,pass:$('a2_p').value,aktif:$('a2_on').checked}))}catch(e){return}
