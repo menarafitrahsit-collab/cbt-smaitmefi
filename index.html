@@ -232,6 +232,10 @@ textarea{width:100%;height:110px;border:1px solid var(--line);border-radius:10px
 #modal label.ck{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;margin:4px 12px 4px 0;color:var(--ink);font-size:14px;cursor:pointer}
 .ajr{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
 .ann{border-left:4px solid var(--amber);background:#fff8e6;padding:10px 14px;border-radius:10px;margin-bottom:10px}
+#siswa.ujian #exam{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#siswa.ujian #exam textarea,#siswa.ujian #exam input[type=text]{-webkit-user-select:text;user-select:text}
+#wm{position:fixed;top:0;left:0;right:0;bottom:0;z-index:30;pointer-events:none;background-repeat:repeat}
+@media print{#siswa.ujian,#wm{display:none!important}}
 @media print{aside,.top,.noprint{display:none!important}#admin{display:block}main{padding:0}body{background:#fff}.card{box-shadow:none;padding:0}}
 @media print{@page{size:A4;margin:8mm}
 .idc,.idc *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.idc{box-shadow:none}
@@ -665,7 +669,7 @@ async function doLogin(){
     const r=await run('login',$('u').value,$('p').value);
     TK=r.token;ROLE=r.role;
     if(r.role==='admin'||r.role==='guru'){setRole(r)}
-    else{$('siswa').classList.remove('hide');$('sn').textContent=r.nama+' ('+r.kelas+')';loadList()}
+    else{$('siswa').classList.remove('hide');$('sn').textContent=r.nama+' ('+r.kelas+')';WMTXT=r.nama+' \u00b7 '+String($('u').value||'').trim();loadList()}
     $('login').classList.add('hide');
   }catch(e){
     $('admin').classList.add('hide');$('siswa').classList.add('hide');
@@ -929,8 +933,8 @@ function renderMon(){
   const q=($('mq').value||'').toLowerCase().trim(),fs=$('ms').value;
   const l=r.map((x,i)=>[x,i]).filter(([x])=>(!fs||(fs==='tindak'?(x[7]==='Terkunci'||x[7]==='Terputus'):x[7]===fs))&&(!q||(x[0]+' '+x[1]+' '+x[2]+' '+x[3]).toLowerCase().includes(q)))
     .sort((a,b)=>((MON_RANK[a[0][7]]??5)-(MON_RANK[b[0][7]]??5))||a[1]-b[1]).map(a=>a[0]),shown=l.slice(0,MONN);
-  $('mt').innerHTML=l.length?'<table><tr><th>NIS</th><th>Nama</th><th>Kelas</th><th>Ujian</th><th>Mulai</th><th>Aktif terakhir</th><th>Terjawab</th><th>Sisa waktu</th><th>Keluar</th><th>Status</th><th>Aksi</th></tr>'+
-    shown.map(x=>'<tr>'+x.slice(0,7).map(c=>'<td>'+esc(c)+'</td>').join('')+`<td>${esc(x[10])}</td><td>${x[9]?x[9]+'x':''}</td><td><span class="tag ${x[7]}">${x[7]}</span></td><td>`+
+  $('mt').innerHTML=l.length?'<table><tr><th>NIS</th><th>Nama</th><th>Kelas</th><th>Ujian</th><th>Mulai</th><th>Aktif terakhir</th><th>Terjawab</th><th>Sisa waktu</th><th>Keluar</th><th>Catatan</th><th>Status</th><th>Aksi</th></tr>'+
+    shown.map(x=>'<tr>'+x.slice(0,7).map(c=>'<td>'+esc(c)+'</td>').join('')+`<td>${esc(x[10])}</td><td>${x[9]?x[9]+'x':''}</td><td>${esc(x[11]||'')}</td><td><span class="tag ${x[7]}">${x[7]}</span></td><td>`+
       ((x[7]==='Terkunci'||x[7]==='Terputus')?`<button class="btn" data-n="${esc(x[0])}" data-i="${esc(x[8])}" data-nm="${esc(x[1])}" onclick="izinkan(this)">Izinkan lanjut</button> <button class="btn light" data-n="${esc(x[0])}" data-i="${esc(x[8])}" data-nm="${esc(x[1])}" data-t="${esc(x[6])}" onclick="akhiriUjian(this)">Akhiri ujian</button>`:x[7]==='Selesai'?`<button class="btn light" data-n="${esc(x[0])}" data-i="${esc(x[8])}" data-nm="${esc(x[1])}" onclick="hapusMon(this)">Hapus</button>`:'')+'</td></tr>').join('')+'</table>'+
     `<p class="hint" style="margin:10px 0">Menampilkan ${shown.length} dari ${l.length}. Siswa yang perlu tindakan selalu di urutan paling atas.</p>`+(l.length>MONN?`<button class="btn light" onclick="MONN+=100;renderMon()">Tampilkan 100 lagi</button>`:'')
     :`<p style="color:var(--mute)">${r.length?'Tidak ada yang cocok dengan filter.':'Belum ada siswa yang memulai ujian.'}</p>`;
@@ -1759,8 +1763,41 @@ function renderList(){
     :'<div class="card">Belum ada ujian aktif.</div>');
 }
 function simpanDr(){clearTimeout(DT);DT=setTimeout(()=>{if(INEXAM)google.script.run.withSuccessHandler(r=>{if(r&&r.terkunci&&INEXAM)tampilTunggu($('en').textContent,UJ)}).simpanDraft(TK,UJ,JAW)},2000)}
+/* Pengaman salin / cetak / tangkap layar. Hanya mempersulit: foto layar dengan perangkat lain tidak dapat dicegah atau dideteksi. */
+let WMTXT='',PLT={};
+function catatPel(j,pesan){
+  const n=Date.now();if(PLT[j]&&n-PLT[j]<3000)return;PLT[j]=n;
+  toast(pesan);try{google.script.run.withFailureHandler(()=>{}).catatPelanggaran(TK,UJ,j)}catch(e){}
+}
+const dlmIsian=e=>!!(e.target&&e.target.closest&&e.target.closest('textarea,input[type=text],[contenteditable="true"]'));
+const PGD={
+  copy:e=>{if(!INEXAM||dlmIsian(e))return;e.preventDefault();catatPel('salin','Menyalin soal tidak diizinkan. Percobaan ini dicatat.')},
+  cut:e=>{if(!INEXAM||dlmIsian(e))return;e.preventDefault();catatPel('salin','Menyalin soal tidak diizinkan. Percobaan ini dicatat.')},
+  contextmenu:e=>{if(!INEXAM||dlmIsian(e))return;e.preventDefault();catatPel('klik kanan','Menu klik kanan dinonaktifkan selama ujian.')},
+  dragstart:e=>{if(INEXAM)e.preventDefault()},
+  selectstart:e=>{if(INEXAM&&!dlmIsian(e))e.preventDefault()},
+  keydown:e=>{
+    if(!INEXAM||dlmIsian(e)||!(e.ctrlKey||e.metaKey))return;
+    const k=String(e.key||'').toLowerCase();
+    if(k==='c'||k==='x'||k==='a'){e.preventDefault();catatPel('salin','Pintasan salin dinonaktifkan selama ujian.')}
+    else if(k==='p'){e.preventDefault();catatPel('cetak','Mencetak soal tidak diizinkan.')}
+    else if(k==='s'||k==='u'){e.preventDefault();catatPel('pintasan','Pintasan tersebut dinonaktifkan selama ujian.')}
+  },
+  keyup:e=>{if(INEXAM&&e.key==='PrintScreen'){try{navigator.clipboard.writeText('')}catch(x){}catatPel('tangkap layar','Tombol tangkap layar terdeteksi dan dicatat.')}},
+  beforeprint:()=>{if(INEXAM)catatPel('cetak','Mencetak soal tidak diizinkan.')}
+};
+function pengamanSalin(on){
+  Object.keys(PGD).forEach(k=>{const t=k==='beforeprint'?window:document;on?t.addEventListener(k,PGD[k],true):t.removeEventListener(k,PGD[k],true)});
+  let w=$('wm');
+  if(!on){if(w)w.remove();return}
+  if(!w){w=document.createElement('div');w.id='wm';document.body.appendChild(w)}
+  const t=String(WMTXT||'').slice(0,60).replace(/[<>&"']/g,' ');
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="300" height="190"><text x="150" y="95" text-anchor="middle" transform="rotate(-25 150 95)" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="rgba(60,70,110,0.10)">'+t+'</text></svg>';
+  w.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+}
 /* Selama ujian: tidak ada akses ke menu lain; peringatan bila halaman ditinggalkan atau ditutup */
 function kunciUjian(on){
+  pengamanSalin(on);
   if(on){
     window.onbeforeunload=e=>{if(!INEXAM)return;e.preventDefault();e.returnValue='';return ''};
     try{history.pushState({u:1},'',location.href)}catch(e){}
