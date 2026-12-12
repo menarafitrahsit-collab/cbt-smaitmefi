@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+<base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -446,7 +447,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <div id="hs" class="bar2 hide"><button class="btn light" onclick="hasilKembali()">&larr; Kelas &amp; Mapel</button><b id="hst" style="align-self:center"></b></div>
       <div id="sb" class="bar2 hide"><button class="btn light" onclick="bsKembali()">&#8592; Mata pelajaran</button><b id="sbt" style="align-self:center"></b></div>
       <div id="sf" class="bar2 hide"><select id="sj" onchange="SPG=30;renderTbl()"><option value="">Semua jenis</option><option value="PG">PG</option><option value="PGK">PGK</option><option value="URAIAN">Uraian</option></select><select id="stp" onchange="SPG=30;renderTbl()"></select><button class="btn light" id="smd" onclick="soalMode()">Tampilan: Kartu</button></div>
-      <div class="bar2"><input id="q" placeholder="Cari&#8230;" oninput="renderTbl()"><select id="sfk" class="hide" onchange="SKF=this.value;renderTbl()" aria-label="Filter kelas"></select><button class="btn" id="add" onclick="openForm()">+ Tambah</button><button class="btn light hide" id="hmk" onclick="openHMK()">Hapus per Mapel &amp; Kelas</button><button class="btn light hide" id="kgb" onclick="kartuGuru()" style="margin-left:auto">&#129706; Kartu Akun Guru (Semua)</button><button class="btn hide" id="rst" onclick="resetTerpilih()" style="background:var(--bad,#c0392b);color:#fff">Reset Terpilih (0)</button><button class="btn light hide" id="rkp" onclick="unduhRekap()" style="margin-left:auto">Unduh Rekap Nilai (Excel)</button></div>
+      <div class="bar2"><input id="q" placeholder="Cari&#8230;" oninput="renderTbl()"><select id="sfk" class="hide" onchange="SKF=this.value;renderTbl()" aria-label="Filter kelas"></select><button class="btn" id="add" onclick="openForm()">+ Tambah</button><button class="btn light hide" id="hmk" onclick="openHMK()">Hapus per Mapel &amp; Kelas</button><button class="btn light hide" id="kgb" onclick="kartuGuru()" style="margin-left:auto">&#129706; Kartu Akun Guru (Semua)</button><button class="btn hide" id="rst" onclick="resetTerpilih()" style="background:var(--bad,#c0392b);color:#fff">Reset Terpilih (0)</button><button class="btn hide" id="sdl" onclick="hapusSoalTerpilih()" style="background:var(--red);color:#fff">Hapus Terpilih (0)</button><button class="btn light hide" id="rkp" onclick="unduhRekap()" style="margin-left:auto">Unduh Rekap Nilai (Excel)</button></div>
       <p class="hint hide" id="tinfo" style="margin:0 0 8px"></p>
       <div class="tbl" id="tb"></div></div>
     <div id="v-mon" class="card hide"><div class="bar2"><span id="mc" style="align-self:center;color:var(--mute)"></span><button class="btn light own" onclick="hapusSemuaMon()" style="margin-left:auto">Hapus semua riwayat</button><button class="btn light" onclick="loadMon()">Segarkan</button></div>
@@ -584,7 +585,7 @@ const $=id=>document.getElementById(id);
 const tick=f=>()=>{if(!document.hidden)f()};
 /* Mode hosting terpisah: jika halaman ini dibuka di luar Apps Script (mis. Netlify / GitHub Pages), semua panggilan
    google.script.run dikirim ke web app lewat fetch (doPost). Di dalam Apps Script bagian ini tidak aktif. */
-const CBT_API='https://script.google.com/macros/s/AKfycbzK3Bm9X3LCx6RB_rH93H_obpy6THMhefmsPGQqXAhMu8UvWksyJjJU2xJdHuIxfayG/exec';   // diisi alamat web app (berakhiran /exec) hanya pada salinan yang dihosting di luar Apps Script
+const CBT_API='';   // diisi alamat web app (berakhiran /exec) hanya pada salinan yang dihosting di luar Apps Script
 (function(){
   if(window.google&&google.script&&google.script.run)return;
   const mk=(ok,no)=>new Proxy({},{get:(t,k)=>{
@@ -823,17 +824,35 @@ function renderMapel(){
     :`<p style="color:var(--mute)">${DATA.rows.length?'Tidak ada mata pelajaran yang cocok.':'Belum ada mata pelajaran. Klik Tambah.'}</p>`;
 }
 function renderTbl(){
+  if(CUR!=='Soal'){SSEL=new Set();const sb=$('sdl');if(sb)sb.classList.add('hide')}
   if(CUR==='Soal'&&SMODE==='kartu')return renderSoalKartu();
   if(CUR==='Mapel')return renderMapel();
   $('tb').style.maxHeight='';
   const q=$('q').value.toLowerCase(),H=DATA.headers,act=true;
   const all=DATA.rows.map((r,i)=>[r,i]).filter(([r])=>(CUR!=='Soal'||!FILT||String(r[1])===FILT)&&(CUR!=='Soal'||soalOk(r))&&(CUR!=='Siswa'||!SKF||(String(r[2]||'').trim()||'(Tanpa kelas)')===SKF)&&(!q||r.join(' ').toLowerCase().includes(q))),rows=all.slice(0,300);
   {const t=all.length>300?'Menampilkan 300 dari '+all.length+'. Persempit dengan pencarian'+(CUR==='Siswa'?' atau filter kelas':'')+'.':CUR==='Siswa'?all.length+' siswa'+(SKF?' di kelas '+SKF:''):'';$('tinfo').textContent=t;$('tinfo').classList.toggle('hide',!t)}
-  HVIS=rows.map(x=>x[1]);const hck=CUR==='Hasil';
-  $('tb').innerHTML='<table><tr>'+(hck?'<th class="ckc"><input type="checkbox" id="hsAll" title="Pilih semua" onchange="selSemua(this.checked)"></th>':'')+H.map(h=>'<th>'+esc(h)+'</th>').join('')+(act?'<th>Aksi</th>':'')+'</tr>'+
-    rows.map(([r,i])=>'<tr>'+(hck?'<td class="ckc"><input type="checkbox" class="hsc" '+(HSEL.has(i)?'checked ':'')+'onchange="selSatu('+i+',this.checked)"></td>':'')+r.map(c=>'<td>'+esc(String(c).length>70?String(c).slice(0,70)+'\u2026':c)+'</td>').join('')+(act?'<td>'+(CUR==='Guru'?`<button class="sm" onclick="openAjar(${i})">Mengajar</button><button class="sm" onclick="kartuGuru(${i})">Kartu</button>`:'')+(CUR==='Kelas'?`<button class="sm" onclick="openWali(${i})">Wali Kelas</button>`:'')+(CUR==='Hasil'?'':`<button class="sm" onclick="openForm(${i})">Ubah</button>`)+`<button class="sm d" onclick="delRow(${i})">${CUR==='Hasil'?'Reset':'Hapus'}</button></td>`:'')+'</tr>').join('')+'</table>'+(rows.length?'':'<p style="color:var(--mute)">Belum ada data. Klik Tambah atau gunakan Import Excel.</p>');
+  HVIS=rows.map(x=>x[1]);const hck=CUR==='Hasil',sck=CUR==='Soal';
+  if(sck)ssSet(rows.map(x=>String(x[0][0])));
+  $('tb').innerHTML='<table><tr>'+(hck?'<th class="ckc"><input type="checkbox" id="hsAll" title="Pilih semua" onchange="selSemua(this.checked)"></th>':'')+(sck?'<th class="ckc"><input type="checkbox" id="ssAll" title="Pilih semua" onchange="ssSemua(this.checked)"></th>':'')+H.map(h=>'<th>'+esc(h)+'</th>').join('')+(act?'<th>Aksi</th>':'')+'</tr>'+
+    rows.map(([r,i])=>'<tr>'+(hck?'<td class="ckc"><input type="checkbox" class="hsc" '+(HSEL.has(i)?'checked ':'')+'onchange="selSatu('+i+',this.checked)"></td>':'')+(sck?'<td class="ckc"><input type="checkbox" class="ssc" data-id="'+esc(r[0])+'" '+(SSEL.has(String(r[0]))?'checked ':'')+'onchange="ssPilih(this.dataset.id,this.checked)"></td>':'')+r.map(c=>'<td>'+esc(String(c).length>70?String(c).slice(0,70)+'\u2026':c)+'</td>').join('')+(act?'<td>'+(CUR==='Guru'?`<button class="sm" onclick="openAjar(${i})">Mengajar</button><button class="sm" onclick="kartuGuru(${i})">Kartu</button>`:'')+(CUR==='Kelas'?`<button class="sm" onclick="openWali(${i})">Wali Kelas</button>`:'')+(CUR==='Hasil'?'':`<button class="sm" onclick="openForm(${i})">Ubah</button>`)+`<button class="sm d" onclick="delRow(${i})">${CUR==='Hasil'?'Reset':'Hapus'}</button></td>`:'')+'</tr>').join('')+'</table>'+(rows.length?'':'<p style="color:var(--mute)">Belum ada data. Klik Tambah atau gunakan Import Excel.</p>');
   if(CUR!=='Kelas')rtMark($('tb'));   // Data Kelas tetap berupa tabel biasa
-  updSel();
+  updSel();ssUpd();
+}
+let SSEL=new Set(),SVIS=[];
+function ssSet(ids){SVIS=ids;const v=new Set(ids);SSEL=new Set([...SSEL].filter(i=>v.has(i)))}   // pilihan yang tersaring/tersembunyi dilepas agar tidak ikut terhapus
+function ssUpd(){
+  const b=$('sdl');if(!b)return;
+  const on=CUR==='Soal'&&!!FILT;
+  b.classList.toggle('hide',!on||!SSEL.size);b.textContent='Hapus Terpilih ('+SSEL.size+')';
+  const a=$('ssAll');if(a){a.checked=!!SVIS.length&&SVIS.every(i=>SSEL.has(i));a.indeterminate=!a.checked&&SVIS.some(i=>SSEL.has(i))}
+}
+function ssPilih(id,on){on?SSEL.add(id):SSEL.delete(id);ssUpd()}
+function ssSemua(on){SVIS.forEach(i=>on?SSEL.add(i):SSEL.delete(i));document.querySelectorAll('#tb .ssc').forEach(c=>c.checked=on);ssUpd()}
+async function hapusSoalTerpilih(){
+  const ids=[...SSEL];if(!ids.length)return;
+  if(!await konfUI('Hapus '+ids.length+' soal terpilih? Tindakan ini tidak dapat dibatalkan.'))return;
+  let r;try{r=await run('hapusSoalBanyak',TK,ids)}catch(e){return}
+  SSEL=new Set();toast(r||'Berhasil');segar();
 }
 const obj=i=>Object.fromEntries(DATA.headers.map((h,k)=>[h,DATA.rows[i][k]]));
 let KLS=[],HMD={};
@@ -1206,14 +1225,20 @@ async function dlExcel(){
     saveBlob(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'Format_Import_'+n+'.xlsx','dl1');
   }catch(e){toast('Gagal membuat file Excel: '+e.message)}
 }
+let IMPB=false;
 async function impFile(){
-  await lib('XLSX');
+  if(IMPB)return;
   const f=$('fx').files[0];if(!f)return toast('Pilih file Excel atau CSV dulu.');
-  const n=$('it').value,t=await tpl(n),wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
-  let a=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
-  if(a.length&&String(a[0][0]).trim().toLowerCase()===t.cols[0].toLowerCase())a.shift();
-  if(n==='Soal'){const iu=$('iu').value;a.forEach(r=>{if(!String(r[0]??'').trim()&&r.some(c=>String(c??'').trim())){if(!iu)throw toast('Pilih ujian tujuan dulu.');r[0]=iu}})}
-  toast(await run('importRows',TK,n,a));$('fx').value='';
+  IMPB=true;const b=event&&event.target;if(b){b.disabled=true;b.textContent='Memproses\u2026'}
+  try{
+    await lib('XLSX');
+    const n=$('it').value,t=await tpl(n),wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+    let a=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
+    if(a.length&&String(a[0][0]).trim().toLowerCase()===t.cols[0].toLowerCase())a.shift();
+    if(n==='Soal'){const iu=$('iu').value;a.forEach(r=>{if(!String(r[0]??'').trim()&&r.some(c=>String(c??'').trim())){if(!iu)throw toast('Pilih ujian tujuan dulu.');r[0]=iu}})}
+    toast(await run('importRows',TK,n,a));$('fx').value='';
+  }catch(e){}
+  finally{IMPB=false;if(b){b.disabled=false;b.textContent='Import file'}}
 }
 const WLINES=['Catatan 1. Hapus semua catatan ini, atau biarkan saja (baris sebelum soal pertama diabaikan).',
 'Catatan 2. Setiap soal diawali baris NO, lalu JENIS (PG, PGK, atau URAIAN), TP, BOBOT, SOAL, opsi A sampai E, dan KUNCI.',
@@ -1290,7 +1315,12 @@ function cekW(r){const j=String(r[1]).toUpperCase(),op=r.slice(5,10).filter(x=>S
   if(!String(r[4]).trim())return '<b style="color:var(--red)">Soal kosong</b>';
   if(j!=='URAIAN'&&op<2)return '<b style="color:var(--red)">Opsi tidak terbaca</b>';
   if(!String(r[10]).trim())return '<b style="color:var(--red)">Kunci kosong</b>';return '<span style="color:var(--green)">OK</span>'}
-async function saveWord(){toast(await run('importRows',TK,'Soal',WROWS));$('wt').value='';$('wp').innerHTML=''}
+async function saveWord(){
+  if(IMPB)return;IMPB=true;const b=event&&event.target;if(b)b.disabled=true;
+  try{toast(await run('importRows',TK,'Soal',WROWS));$('wt').value='';$('wp').innerHTML=''}
+  catch(e){}
+  finally{IMPB=false;if(b)b.disabled=false}
+}
 
 /* JADWAL PENGAWAS (admin) */
 let JPD=null;
@@ -1700,15 +1730,17 @@ function renderSoalKartu(){
   const q=$('q').value.toLowerCase();
   const all=DATA.rows.map((r,i)=>[r,i]).filter(([r])=>String(r[1])===FILT),no=new Map(all.map(([r,i],k)=>[i,k+1]));
   const rows=all.filter(([r])=>soalOk(r)&&(!q||r.join(' ').toLowerCase().includes(q))),shown=rows.slice(0,SPG);
-  $('tb').innerHTML=all.length?`<p class="hint">${rows.length===all.length?all.length+' soal':rows.length+' dari '+all.length+' soal'}. Klik Pratinjau untuk melihat pilihan jawaban dan kunci.</p>`+shown.map(([r,i])=>{
+  ssSet(rows.map(([r])=>String(r[0])));
+  $('tb').innerHTML=all.length?`<div class="bar2" style="align-items:center"><label style="display:inline-flex;gap:8px;align-items:center;cursor:pointer;font-weight:600"><input type="checkbox" id="ssAll" onchange="ssSemua(this.checked)" style="width:18px;height:18px;margin:0;cursor:pointer">Pilih semua soal (${rows.length})</label></div><p class="hint">${rows.length===all.length?all.length+' soal':rows.length+' dari '+all.length+' soal'}. Centang soal lalu klik Hapus Terpilih di bagian atas. Klik Pratinjau untuk melihat pilihan jawaban dan kunci.</p>`+shown.map(([r,i])=>{
       const j=String(r[2]).toUpperCase(),kunci=String(r[11]??'').trim(),ks=kunci.toUpperCase().split(',').map(x=>x.trim());
       const ops=['A','B','C','D','E'].map((L,k)=>[L,String(r[6+k]??'')]).filter(x=>x[1].trim());
-      const det=j==='URAIAN'?`<div class="ben">Pedoman: ${esc(kunci||'(kosong)')}</div>`:ops.map(([L,t])=>`<div class="${ks.includes(L)?'ben':''}">${L}. ${esc(t)}${ks.includes(L)?' ✓':''}</div>`).join('');
-      return `<div class="sk"><div class="skh"><b>${no.get(i)}</b><span class="tag">${esc(j)}</span><span class="tag">${esc(String(r[3]||'TP1'))}</span>${String(r[4]).trim()?`<span class="tag">Bobot ${esc(r[4])}</span>`:''}${kunci?'':'<span class="tag Terkunci">Tanpa kunci</span>'}${String(r[12]||'').trim()?'<span class="tag">Gambar</span>':''}`+
+      const det=j==='URAIAN'?`<div class="ben">Pedoman: ${esc(kunci||'(kosong)')}</div>`:ops.map(([L,t])=>`<div class="${ks.includes(L)?'ben':''}">${L}. ${esc(t)}${ks.includes(L)?' \u2713':''}</div>`).join('');
+      return `<div class="sk"><div class="skh"><input type="checkbox" class="ssc" aria-label="Pilih soal ${no.get(i)}" data-id="${esc(r[0])}" ${SSEL.has(String(r[0]))?'checked ':''}onchange="ssPilih(this.dataset.id,this.checked)" style="width:18px;height:18px;margin:0 4px 0 0;cursor:pointer"><b>${no.get(i)}</b><span class="tag">${esc(j)}</span><span class="tag">${esc(String(r[3]||'TP1'))}</span>${String(r[4]).trim()?`<span class="tag">Bobot ${esc(r[4])}</span>`:''}${kunci?'':'<span class="tag Terkunci">Tanpa kunci</span>'}${String(r[12]||'').trim()?'<span class="tag">Gambar</span>':''}`+
         `<span class="ska"><button class="sm" onclick="this.closest('.sk').classList.toggle('open')">Pratinjau</button><button class="sm" onclick="openForm(${i})">Ubah</button><button class="sm d" onclick="delRow(${i})">Hapus</button></span></div>`+
         `<div class="skq">${esc(r[5])}</div>${j==='URAIAN'?'':`<div class="skn">Kunci: ${esc(kunci||'-')}</div>`}<div class="skd">${det}${String(r[12]||'').trim()?`<div>Gambar: ${esc(r[12])}</div>`:''}</div></div>`}).join('')
       +(rows.length>SPG?`<button class="btn light" onclick="SPG+=30;renderTbl()">Muat ${Math.min(30,rows.length-SPG)} soal lagi (${rows.length-SPG} tersisa)</button>`:'')+(rows.length?'':'<p class="hint">Tidak ada soal yang cocok dengan filter.</p>')
     :'<p class="hint">Ujian ini belum punya soal. Klik "+ Tambah" atau gunakan menu Import Data.</p>';
+  ssUpd();
 }
 /* Label ujian yang jelas: Mapel – Nama ujian · Kelas · jadwal. Baris x = [ID, Nama, Mapel, Durasi, KKM, Status, Guru, Kelas, Tanggal, Jam Mulai, Jam Selesai] */
 function labelUjian(x){
