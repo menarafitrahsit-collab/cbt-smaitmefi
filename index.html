@@ -585,7 +585,7 @@ const $=id=>document.getElementById(id);
 const tick=f=>()=>{if(!document.hidden)f()};
 /* Mode hosting terpisah: jika halaman ini dibuka di luar Apps Script (mis. Netlify / GitHub Pages), semua panggilan
    google.script.run dikirim ke web app lewat fetch (doPost). Di dalam Apps Script bagian ini tidak aktif. */
-const CBT_API='';   // diisi alamat web app (berakhiran /exec) hanya pada salinan yang dihosting di luar Apps Script
+const CBT_API='https://script.google.com/macros/s/AKfycbzK3Bm9X3LCx6RB_rH93H_obpy6THMhefmsPGQqXAhMu8UvWksyJjJU2xJdHuIxfayG/exec';   // diisi alamat web app (berakhiran /exec) hanya pada salinan yang dihosting di luar Apps Script
 (function(){
   if(window.google&&google.script&&google.script.run)return;
   const mk=(ok,no)=>new Proxy({},{get:(t,k)=>{
